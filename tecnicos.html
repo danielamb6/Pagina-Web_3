@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración - Técnicos</title>
+    
+    <script>
+        // Verificación de sesión antes de cargar el contenido
+        if (!localStorage.getItem('sesion')) {
+            window.location.href = "login.html";
+        }
+    </script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Incluir Auth.js al inicio -->
+    <script src="Auth.js"></script>
+    
+    <style>
+        /* Estilos adicionales para la tabla de técnicos */
+        .tecnicos-container {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            margin-top: 20px;
+        }
+        
+        .table-preview {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid #eef2f6;
+        }
+        
+        .table-preview table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 900px;
+        }
+        
+        .table-preview th {
+            background: #f8fafd;
+            padding: 16px 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #1e293b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        
+        .table-preview td {
+            padding: 16px 12px;
+            border-bottom: 1px solid #eef2f6;
+            vertical-align: middle;
+        }
+        
+        .table-preview tr:hover {
+            background: #fafbff;
+        }
+        
+        .badge-estado {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.75rem;
+            display: inline-block;
+        }
+        
+        .badge-activo {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .badge-inactivo {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .btn-accion {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        
+        .btn-activar {
+            background: #10b981;
+            color: white;
+        }
+        
+        .btn-activar:hover {
+            background: #059669;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+        
+        .btn-desactivar {
+            background: #ef4444;
+            color: white;
+        }
+        
+        .btn-desactivar:hover {
+            background: #dc2626;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+        
+        .telegram-badge {
+            background: #e8f0fe;
+            color: #2563eb;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .especialidad-badge {
+            background: #f3f4f6;
+            color: #4b5563;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            display: inline-block;
+        }
+        
+        .especialidad-icon {
+            color: #4f46e5;
+            margin-right: 4px;
+        }
+        
+        .filtros-tecnicos {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .filtro-input {
+            padding: 10px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            min-width: 250px;
+            transition: all 0.2s;
+            flex: 1;
+        }
+        
+        .filtro-input:focus {
+            border-color: #4f46e5;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+        
+        .btn-refrescar {
+            background: #4f46e5;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        
+        .btn-refrescar:hover {
+            background: #4338ca;
+            transform: translateY(-2px);
+        }
+        
+        .stats-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            background: #eef2ff;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #4f46e5;
+            font-size: 1.5rem;
+        }
+        
+        .stat-info h3 {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin: 0 0 5px 0;
+        }
+        
+        .stat-info span {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+        
+        .folio-badge {
+            background: #eef2ff;
+            color: #4f46e5;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="logo-container">
+            <div class="logo-placeholder" id="logo-placeholder">
+                <i class="fas fa-tools"></i>
+            </div>
+            <img src="logo sin fondo.png" alt="Logo" class="logo-img" onerror="document.getElementById('logo-placeholder').style.display='flex'; this.style.display='none'">            
+            <div class="logo-text">
+                <h1>Sistema de <span>Incidencias</span></h1>
+                <div class="subtitle">Gestión de Personal Técnico</div>
+            </div>
+        </div>
+
+        <div class="top-user-info">
+            <div class="user-details">
+                <span id="display-user-name" style="font-weight: bold; color: var(--primary-blue);">Cargando...</span>
+                <small id="display-user-role" style="display: block; color: var(--text-light); font-size: 0.75rem; text-align: right;">...</small>
+            </div>
+            <button id="btn-logout" style="background: var(--accent-color); color: white; margin-left: 15px; padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-weight: 600;">
+                <i class="fas fa-power-off"></i> Salir
+            </button>
+        </div>
+    </div>
+
+    <!-- Contenedor principal con sidebar -->
+    <div class="container">
+        <!-- SIDEBAR añadido -->
+        <aside class="sidebar">
+            <div class="logo-sidebar">
+                <h2>Admin<span>Incidencias</span></h2>
+                <p>Sistema de Gestión</p>
+            </div>
+            <ul class="menu" id="sidebar-menu">
+                <li class="menu-item" id="menu-dashboard">
+                    <a href="Index.html" class="menu-link">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-reportes">
+                    <a href="reportes.html" class="menu-link">
+                        <i class="fas fa-file-alt"></i>
+                        <span>Reportes</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-crear-ticket">
+                    <a href="crear-ticket.html" class="menu-link">
+                        <i class="fas fa-plus-circle"></i>
+                        <span>Crear Ticket</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-registro-usuarios">
+                    <a href="Registro de usuario.html" class="menu-link">
+                        <i class="fas fa-user-plus"></i>
+                        <span>Registro Usuarios</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-incidencias">
+                    <a href="Incidencias.html" class="menu-link">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <span>Incidencias</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-clientes">
+                    <a href="clientes.html" class="menu-link">
+                        <i class="fas fa-user-tie"></i>
+                        <span>Clientes</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-tecnicos">
+                    <a href="tecnicos.html" class="menu-link">
+                        <i class="fas fa-users-cog"></i>
+                        <span>Técnicos</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-catalogos">
+                    <a href="catalogos.html" class="menu-link">
+                        <i class="fas fa-book"></i>
+                        <span>Catálogos</span>
+                    </a>
+                </li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <div id="view-tecnicos">
+                <h1 class="page-title"><i class="fas fa-users-cog"></i> Gestión de Técnicos</h1>
+                
+                <!-- Stats Cards -->
+                <div class="stats-cards">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-users"></i></div>
+                        <div class="stat-info">
+                            <h3>Total Técnicos</h3>
+                            <span id="total-tecnicos">0</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-user-check"></i></div>
+                        <div class="stat-info">
+                            <h3>Técnicos Activos</h3>
+                            <span id="tecnicos-activos">0</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-user-slash"></i></div>
+                        <div class="stat-info">
+                            <h3>Técnicos Inactivos</h3>
+                            <span id="tecnicos-inactivos">0</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-tools"></i></div>
+                        <div class="stat-info">
+                            <h3>Especialidades</h3>
+                            <span id="total-especialidades">0</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Filtros -->
+                <div class="filtros-tecnicos">
+                    <input type="text" id="filtro-nombre" class="filtro-input" placeholder="🔍 Buscar por nombre...">
+                    <input type="text" id="filtro-especialidad" class="filtro-input" placeholder="🔧 Filtrar por especialidad...">
+                    <select id="filtro-estado-tecnico" class="filtro-input">
+                        <option value="">Todos los estados</option>
+                        <option value="activo">Activos</option>
+                        <option value="inactivo">Inactivos</option>
+                    </select>
+                    <button id="btn-refrescar-tecnicos" class="btn-refrescar">
+                        <i class="fas fa-sync-alt"></i> Actualizar
+                    </button>
+                </div>
+                
+                <div class="tecnicos-container">
+                    <div class="table-preview">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Telegram</th>
+                                    <th>Nombre Completo</th>
+                                    <th>Especialidad</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tecnicos-list-body">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; padding: 40px;">
+                                        <i class="fas fa-spinner fa-spin fa-2x" style="color: #4f46e5;"></i>
+                                        <p style="margin-top: 10px; color: #64748b;">Cargando técnicos desde Neon...</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+    // ============================================
+    // CONFIGURACIÓN DE API - CONEXIÓN A NEON
+    // ============================================
+    const API_URL = "http://localhost:5000/api";
+    
+    // Variable global para almacenar los técnicos
+    let tecnicosData = [];
+    let isSupervisor = false;
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        // 1. Mostrar info del usuario desde la sesión
+        const sesion = localStorage.getItem('sesion');
+        if (sesion) {
+            const datos = JSON.parse(sesion);
+            document.getElementById('display-user-name').textContent = datos.nombre || datos.usuario;
+            document.getElementById('display-user-role').textContent = datos.rol ? datos.rol.toUpperCase() : 'ADMIN';
+            
+            // Ajustar interfaz según rol
+            if (datos.rol === 'supervisor') {
+                isSupervisor = true;
+                // Ocultar botones de acción en la tabla (se maneja en renderizado)
+            }
+        }
+
+        // 2. Cargar los datos de los técnicos directamente desde la BD
+        cargarTecnicosDesdeBD();
+        
+        // 3. Configurar filtros
+        document.getElementById('filtro-nombre')?.addEventListener('input', filtrarTecnicos);
+        document.getElementById('filtro-especialidad')?.addEventListener('input', filtrarTecnicos);
+        document.getElementById('filtro-estado-tecnico')?.addEventListener('change', filtrarTecnicos);
+        document.getElementById('btn-refrescar-tecnicos')?.addEventListener('click', cargarTecnicosDesdeBD);
+
+        // 4. Control de Logout
+        document.getElementById('btn-logout')?.addEventListener('click', function() {
+            localStorage.removeItem('sesion');
+            window.location.href = "login.html";
+        });
+
+        // 5. Resaltar menú activo
+        setActiveMenu();
+        // 6. Ajustar por rol
+        ajustarMenuPorRol();
+    });
+
+    // Función para resaltar el enlace activo en el menú
+    function setActiveMenu() {
+        const currentPath = window.location.pathname.split('/').pop() || 'Index.html';
+        document.querySelectorAll('.sidebar .menu-link').forEach(link => {
+            const href = link.getAttribute('href');
+            if (href === currentPath) {
+                link.classList.add('active');
+            } else {
+                link.classList.remove('active');
+            }
+        });
+    }
+
+    // Función para ocultar opciones según rol (igual que en Index.html)
+    function ajustarMenuPorRol() {
+        const sesion = JSON.parse(localStorage.getItem('sesion') || '{}');
+        const rol = sesion.rol;
+        if (rol === 'emp_admin') {
+            const ocultar = [
+                'menu-crear-ticket',
+                'menu-registro-usuarios',
+                'menu-clientes',
+                'menu-tecnicos',
+                'menu-catalogos'
+            ];
+            ocultar.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = 'none';
+            });
+        }
+    }
+    
+    // ============================================
+    // FUNCIÓN PARA CARGAR TÉCNICOS DESDE NEON
+    // ============================================
+    async function cargarTecnicosDesdeBD() {
+        const tbody = document.getElementById('tecnicos-list-body');
+        if (!tbody) return;
+        
+        try {
+            // Mostrar loading
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 40px;">
+                        <i class="fas fa-spinner fa-spin fa-2x" style="color: #4f46e5;"></i>
+                        <p style="margin-top: 10px; color: #64748b;">Cargando técnicos desde Neon...</p>
+                    </td>
+                </tr>
+            `;
+            
+            // Hacer la petición a la API con autenticación
+            const response = await fetch(`${API_URL}/tecnicos-detallados`, {
+                headers: getHeaders()
+            });
+            const resultado = await response.json();
+            
+            if (resultado.status === "success") {
+                tecnicosData = resultado.data || [];
+                
+                // Actualizar estadísticas
+                actualizarEstadisticas(tecnicosData);
+                
+                // Renderizar la tabla
+                renderizarTablaTecnicos(tecnicosData);
+                
+                console.log('✅ Técnicos cargados:', tecnicosData.length);
+            } else {
+                throw new Error(resultado.message || 'Error al cargar técnicos');
+            }
+            
+        } catch (error) {
+            console.error('❌ Error cargando técnicos:', error);
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 40px; color: #dc2626;">
+                        <i class="fas fa-exclamation-circle fa-2x"></i>
+                        <p style="margin-top: 10px;">Error al cargar los técnicos: ${error.message}</p>
+                        <button onclick="cargarTecnicosDesdeBD()" style="margin-top: 15px; padding: 8px 20px; background: #4f46e5; color: white; border: none; border-radius: 8px; cursor: pointer;">
+                            <i class="fas fa-sync-alt"></i> Reintentar
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }
+    }
+    
+    // ============================================
+    // FUNCIÓN PARA RENDERIZAR LA TABLA
+    // ============================================
+    function renderizarTablaTecnicos(tecnicos) {
+        const tbody = document.getElementById('tecnicos-list-body');
+        
+        if (!tecnicos || tecnicos.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 40px; color: #64748b;">
+                        <i class="fas fa-users-slash fa-2x"></i>
+                        <p style="margin-top: 10px;">No hay técnicos registrados</p>
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+        
+        tbody.innerHTML = tecnicos.map(tecnico => {
+            const nombreCompleto = `${tecnico.nombre || ''} ${tecnico.primer_apellido || ''} ${tecnico.segundo_apellido || ''}`.trim();
+            const especialidad = tecnico.nombre_especialidad || 'Sin especialidad';
+            const estado = tecnico.activo ? 'ACTIVO' : 'INACTIVO';
+            const estadoClass = tecnico.activo ? 'badge-activo' : 'badge-inactivo';
+            
+            // Botón de acción solo si no es supervisor
+            let botonAccion = '';
+            if (!isSupervisor) {
+                const botonClass = tecnico.activo ? 'btn-desactivar' : 'btn-activar';
+                const botonTexto = tecnico.activo ? 'Desactivar' : 'Activar';
+                const botonIcono = tecnico.activo ? 'fa-ban' : 'fa-check-circle';
+                botonAccion = `<button onclick="toggleTecnico(${tecnico.id})" class="btn-accion ${botonClass}"><i class="fas ${botonIcono}"></i> ${botonTexto}</button>`;
+            } else {
+                // Para supervisor solo mostramos el estado
+                botonAccion = `<span class="badge-estado ${estadoClass}">${estado}</span>`;
+            }
+            
+            return `
+                <tr>
+                    <td><span class="folio-badge">#${tecnico.id}</span></td>
+                    <td>
+                        <span class="telegram-badge">
+                            <i class="fab fa-telegram"></i> ${tecnico.id_telegram || '—'}
+                        </span>
+                    </td>
+                    <td><strong>${nombreCompleto || 'Sin nombre'}</strong></td>
+                    <td>
+                        <span class="especialidad-badge">
+                            <i class="fas fa-tools especialidad-icon"></i>
+                            ${especialidad}
+                        </span>
+                    </td>
+                    <td><span class="badge-estado ${estadoClass}">${estado}</span></td>
+                    <td>${botonAccion}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+    
+    // ============================================
+    // FUNCIÓN PARA ACTUALIZAR ESTADÍSTICAS
+    // ============================================
+    function actualizarEstadisticas(tecnicos) {
+        const total = tecnicos.length;
+        const activos = tecnicos.filter(t => t.activo).length;
+        const inactivos = total - activos;
+        
+        // Contar especialidades únicas
+        const especialidades = new Set(tecnicos.map(t => t.nombre_especialidad).filter(Boolean));
+        const totalEspecialidades = especialidades.size;
+        
+        document.getElementById('total-tecnicos').textContent = total;
+        document.getElementById('tecnicos-activos').textContent = activos;
+        document.getElementById('tecnicos-inactivos').textContent = inactivos;
+        document.getElementById('total-especialidades').textContent = totalEspecialidades;
+    }
+    
+    // ============================================
+    // FUNCIÓN PARA FILTRAR TÉCNICOS
+    // ============================================
+    function filtrarTecnicos() {
+        const filtroNombre = document.getElementById('filtro-nombre').value.toLowerCase();
+        const filtroEspecialidad = document.getElementById('filtro-especialidad').value.toLowerCase();
+        const filtroEstado = document.getElementById('filtro-estado-tecnico').value;
+        
+        const tecnicosFiltrados = tecnicosData.filter(tecnico => {
+            const nombreCompleto = `${tecnico.nombre || ''} ${tecnico.primer_apellido || ''} ${tecnico.segundo_apellido || ''}`.toLowerCase();
+            const especialidad = (tecnico.nombre_especialidad || '').toLowerCase();
+            const estadoMatch = !filtroEstado || 
+                (filtroEstado === 'activo' && tecnico.activo) || 
+                (filtroEstado === 'inactivo' && !tecnico.activo);
+            
+            const nombreMatch = nombreCompleto.includes(filtroNombre);
+            const especialidadMatch = especialidad.includes(filtroEspecialidad);
+            
+            return nombreMatch && especialidadMatch && estadoMatch;
+        });
+        
+        renderizarTablaTecnicos(tecnicosFiltrados);
+    }
+    
+    // ============================================
+    // FUNCIÓN PARA CAMBIAR ESTADO DEL TÉCNICO
+    // ============================================
+    async function toggleTecnico(id) {
+        if (isSupervisor) {
+            mostrarNotificacion('No tiene permisos para realizar esta acción', 'error');
+            return;
+        }
+        try {
+            // Mostrar confirmación
+            if (!confirm('¿Estás seguro de cambiar el estado de este técnico?')) {
+                return;
+            }
+            
+            const response = await fetch(`${API_URL}/tecnicos/${id}/toggle-status`, { 
+                method: 'POST',
+                headers: getHeaders()
+            });
+            
+            const resultado = await response.json();
+            
+            if (resultado.status === 'success') {
+                mostrarNotificacion(resultado.message, 'success');
+                await cargarTecnicosDesdeBD();
+            } else {
+                throw new Error(resultado.message || 'Error al cambiar estado');
+            }
+            
+        } catch (error) {
+            console.error('Error:', error);
+            mostrarNotificacion('Error al cambiar el estado del técnico', 'error');
+        }
+    }
+    
+    // ============================================
+    // FUNCIÓN PARA MOSTRAR NOTIFICACIONES
+    // ============================================
+    function mostrarNotificacion(mensaje, tipo) {
+        // Crear elemento de notificación si no existe
+        let notificacion = document.getElementById('notificacion-toast');
+        if (!notificacion) {
+            notificacion = document.createElement('div');
+            notificacion.id = 'notificacion-toast';
+            notificacion.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 15px 25px;
+                border-radius: 8px;
+                color: white;
+                font-weight: 600;
+                z-index: 9999;
+                display: none;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            `;
+            document.body.appendChild(notificacion);
+        }
+        
+        // Configurar estilo según tipo
+        notificacion.style.background = tipo === 'success' ? '#10b981' : '#ef4444';
+        notificacion.innerHTML = `<i class="fas ${tipo === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i> ${mensaje}`;
+        
+        // Mostrar notificación
+        notificacion.style.display = 'block';
+        
+        // Ocultar después de 3 segundos
+        setTimeout(() => {
+            notificacion.style.display = 'none';
+        }, 3000);
+    }
+    </script>
+</body>       
+</html>

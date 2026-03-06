@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reportes Ejecutivo | INSITRA</title>
+    
+    <script>
+        if (!localStorage.getItem('sesion')) {
+            window.location.href = "login.html";
+        }
+    </script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+    <script src="Auth.js"></script>
+
+    <style>
+        /* Ajustes específicos para reportes, manteniendo coherencia */
+        .kpi-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .kpi-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            border-left: 5px solid var(--primary-blue);
+        }
+        .kpi-card .kpi-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+        }
+        .kpi-card .kpi-info h3 {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin: 0 0 5px 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .kpi-card .kpi-info .kpi-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        .chart-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+        .chart-title {
+            font-size: 1.1rem;
+            color: var(--primary-blue);
+            margin-bottom: 20px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .chart-title i {
+            color: var(--accent-color);
+        }
+        .table-container {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            margin-top: 20px;
+        }
+        .table-preview {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid #eef2f6;
+        }
+        .table-preview table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 900px;
+        }
+        .table-preview th {
+            background: #f8fafd;
+            padding: 14px 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #1e293b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid var(--accent-color);
+        }
+        .table-preview td {
+            padding: 12px;
+            border-bottom: 1px solid #eef2f6;
+            vertical-align: middle;
+        }
+        .table-preview tbody tr:hover {
+            background: #fafbff;
+        }
+        .folio-badge {
+            background: #eef2ff;
+            color: var(--primary-blue);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.8rem;
+            display: inline-block;
+        }
+        .estado-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.75rem;
+            display: inline-block;
+            color: white;
+        }
+        .estado-resuelto { background: #10b981; }
+        .estado-abierto { background: #ef4444; }
+        .estado-pendiente { background: #f59e0b; }
+        .estado-cerrado { background: #64748b; }
+        .loading-spinner {
+            text-align: center;
+            padding: 40px;
+            color: var(--primary-blue);
+        }
+        .error-message {
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        @media print {
+            .sidebar, .top-bar, .btn-print-action { display: none !important; }
+            .main-content { margin-left: 0 !important; width: 100% !important; }
+            .chart-card { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="logo-container">
+            <div class="logo-placeholder" id="logo-placeholder">
+                <i class="fas fa-tools"></i>
+            </div>
+            <img src="logo sin fondo.png" alt="Logo" class="logo-img" onerror="document.getElementById('logo-placeholder').style.display='flex'; this.style.display='none'">            
+            <div class="logo-text">
+                <h1>INSITRA <span>Reportes</span></h1>
+                <div class="subtitle">Análisis de Gestión Operativa</div>
+            </div>
+        </div>
+
+        <div class="top-user-info">
+            <div class="user-details">
+                <span id="display-user-name" style="font-weight: bold; color: var(--primary-blue);">Cargando...</span>
+                <small id="display-user-role" style="display: block; color: var(--text-light); font-size: 0.75rem; text-align: right;">...</small>
+            </div>
+            <button id="btn-logout" style="background: var(--accent-color); color: white; margin-left: 15px; padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-weight: 600;">
+                <i class="fas fa-power-off"></i> Salir
+            </button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- SIDEBAR añadido -->
+        <aside class="sidebar">
+            <div class="logo-sidebar">
+                <h2>Admin<span>Incidencias</span></h2>
+                <p>Sistema de Gestión</p>
+            </div>
+            <ul class="menu" id="sidebar-menu">
+                <li class="menu-item" id="menu-dashboard">
+                    <a href="Index.html" class="menu-link">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-reportes">
+                    <a href="reportes.html" class="menu-link active">
+                        <i class="fas fa-file-alt"></i>
+                        <span>Reportes</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-crear-ticket">
+                    <a href="crear-ticket.html" class="menu-link">
+                        <i class="fas fa-plus-circle"></i>
+                        <span>Crear Ticket</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-registro-usuarios">
+                    <a href="Registro de usuario.html" class="menu-link">
+                        <i class="fas fa-user-plus"></i>
+                        <span>Registro Usuarios</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-incidencias">
+                    <a href="Incidencias.html" class="menu-link">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <span>Incidencias</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-clientes">
+                    <a href="clientes.html" class="menu-link">
+                        <i class="fas fa-user-tie"></i>
+                        <span>Clientes</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-tecnicos">
+                    <a href="tecnicos.html" class="menu-link">
+                        <i class="fas fa-users-cog"></i>
+                        <span>Técnicos</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-catalogos">
+                    <a href="catalogos.html" class="menu-link">
+                        <i class="fas fa-book"></i>
+                        <span>Catálogos</span>
+                    </a>
+                </li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                <h2 class="page-title" style="margin-bottom:0;"><i class="fas fa-chart-bar"></i> Resumen Ejecutivo</h2>
+                <button class="btn-print-action" onclick="window.print()" style="background: var(--primary-blue); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-print"></i> Imprimir Reporte
+                </button>
+            </div>
+
+            <!-- KPIs -->
+            <div class="kpi-container" id="kpi-container">
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background: rgba(26, 41, 128, 0.1); color: var(--primary-blue);">
+                        <i class="fas fa-clipboard-check"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <h3>Fichas Totales</h3>
+                        <div class="kpi-value" id="total-fichas">0</div>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">
+                        <i class="fas fa-check-double"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <h3>Incidencias Resueltas</h3>
+                        <div class="kpi-value" id="total-resueltos">0</div>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;">
+                        <i class="fas fa-bus"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <h3>Equipos Intervenidos</h3>
+                        <div class="kpi-value" id="total-equipos">0</div>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background: rgba(171, 9, 106, 0.1); color: var(--accent-color);">
+                        <i class="fas fa-file-medical"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <h3>Reportes Extra</h3>
+                        <div class="kpi-value" id="total-extras">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráficas -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-title"><i class="fas fa-tools"></i> Top 5 Equipos con más Fallas</div>
+                    <div style="height: 300px;">
+                        <canvas id="chart-equipos"></canvas>
+                    </div>
+                    <div id="no-equipos-data" style="display: none; text-align: center; padding: 40px; color: #999;">
+                        <i class="fas fa-chart-bar fa-2x"></i><br>
+                        No hay datos de equipos
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-title"><i class="fas fa-user-check"></i> Productividad por Técnico</div>
+                    <div style="height: 300px;">
+                        <canvas id="chart-tecnicos"></canvas>
+                    </div>
+                    <div id="no-tecnicos-data" style="display: none; text-align: center; padding: 40px; color: #999;">
+                        <i class="fas fa-chart-pie fa-2x"></i><br>
+                        No hay datos de técnicos
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla de fichas técnicas -->
+            <div class="table-container">
+                <h3 style="margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
+                    <i class="fas fa-clipboard-list" style="color: var(--primary-blue);"></i> 
+                    Detalle de Fichas Técnicas Recientes
+                </h3>
+                <div class="table-preview">
+                    <table id="tabla-reporte" class="display nowrap">
+                        <thead>
+                            <tr>
+                                <th>Ticket</th>
+                                <th>Empresa</th>
+                                <th>Técnico</th>
+                                <th>Equipo</th>
+                                <th>Falla Reportada</th>
+                                <th>Solución Aplicada</th>
+                                <th>Fecha</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-reporte">
+                            <tr><td colspan="8" class="loading-spinner"><i class="fas fa-spinner fa-spin fa-2x"></i><br>Cargando datos...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Configuración
+        const API_URL = "http://localhost:5000/api";
+        let chartEquipos, chartTecnicos;
+        let datosFichas = [];
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            const sesion = JSON.parse(localStorage.getItem('sesion') || '{}');
+            document.getElementById('display-user-name').textContent = sesion.nombre || 'Usuario';
+            document.getElementById('display-user-role').textContent = (sesion.rol || 'USER').toUpperCase();
+
+            await cargarDatosReporte();
+            await cargarReportesExtra();
+
+            // Resaltar menú activo
+            setActiveMenu();
+            // Ajustar por rol
+            ajustarMenuPorRol();
+        });
+
+        // Función para resaltar el enlace activo en el menú
+        function setActiveMenu() {
+            const currentPath = window.location.pathname.split('/').pop() || 'Index.html';
+            document.querySelectorAll('.sidebar .menu-link').forEach(link => {
+                const href = link.getAttribute('href');
+                if (href === currentPath) {
+                    link.classList.add('active');
+                } else {
+                    link.classList.remove('active');
+                }
+            });
+        }
+
+        // Función para ocultar opciones según rol (igual que en Index.html)
+        function ajustarMenuPorRol() {
+            const sesion = JSON.parse(localStorage.getItem('sesion') || '{}');
+            const rol = sesion.rol;
+            if (rol === 'emp_admin') {
+                const ocultar = [
+                    'menu-crear-ticket',
+                    'menu-registro-usuarios',
+                    'menu-clientes',
+                    'menu-tecnicos',
+                    'menu-catalogos'
+                ];
+                ocultar.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.style.display = 'none';
+                });
+            }
+        }
+
+        // Headers con autenticación (si Auth.js provee getHeaders, la usamos, sino la definimos)
+        function getHeaders() {
+            const sesion = JSON.parse(localStorage.getItem('sesion') || '{}');
+            return {
+                'Content-Type': 'application/json',
+                'X-User-Rol': sesion.rol || '',
+                'X-User-Empresa': sesion.id_empresa || '',
+                'X-User-Id': sesion.id || ''
+            };
+        }
+
+        async function cargarDatosReporte() {
+            try {
+                const response = await fetch(`${API_URL}/fichas-completas`, { headers: getHeaders() });
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    datosFichas = result.data || [];
+                    actualizarKPIs(datosFichas);
+                    renderizarTabla(datosFichas);
+                    renderizarGraficas(datosFichas);
+                } else {
+                    throw new Error(result.message || 'Error al cargar datos');
+                }
+            } catch (error) {
+                console.error('Error cargando reporte:', error);
+                document.getElementById('tbody-reporte').innerHTML = `
+                    <tr><td colspan="8" class="error-message">
+                        <i class="fas fa-exclamation-triangle"></i> Error: ${error.message}
+                    </td></tr>`;
+            }
+        }
+
+        async function cargarReportesExtra() {
+            try {
+                const response = await fetch(`${API_URL}/reportes-extra`, { headers: getHeaders() });
+                const result = await response.json();
+                if (result.status === 'success') {
+                    document.getElementById('total-extras').textContent = result.total || 0;
+                }
+            } catch (error) {
+                console.error('Error cargando reportes extra:', error);
+            }
+        }
+
+        function actualizarKPIs(data) {
+            document.getElementById('total-fichas').textContent = data.length;
+            const resueltos = data.filter(f => f.estado === 'RESUELTO' || f.estado === 'CERRADO').length;
+            document.getElementById('total-resueltos').textContent = resueltos;
+            const equiposUnicos = new Set(data.map(f => f.equipo_nombre).filter(Boolean)).size;
+            document.getElementById('total-equipos').textContent = equiposUnicos;
+        }
+
+        function renderizarTabla(data) {
+            const tbody = document.getElementById('tbody-reporte');
+            if (!data.length) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:40px;">No hay fichas técnicas para mostrar</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = data.map(f => {
+                const estado = f.estado || 'PENDIENTE';
+                let estadoClass = 'estado-pendiente';
+                if (estado === 'RESUELTO' || estado === 'CERRADO') estadoClass = 'estado-resuelto';
+                else if (estado === 'ABIERTO') estadoClass = 'estado-abierto';
+
+                return `<tr>
+                    <td><span class="folio-badge">${f.ticket_cod || 'N/A'}</span></td>
+                    <td>${f.empresa_nombre || 'N/A'}</td>
+                    <td>${f.tecnico || 'Sin asignar'}</td>
+                    <td>${f.equipo_nombre || 'N/A'}</td>
+                    <td title="${f.falla_reportada || ''}">${(f.falla_reportada || '').substring(0,25)}...</td>
+                    <td title="${f.detalle_solucion || ''}">${(f.detalle_solucion || '').substring(0,25)}...</td>
+                    <td>${f.fecha_inicio ? new Date(f.fecha_inicio).toLocaleDateString() : 'N/A'}</td>
+                    <td><span class="estado-badge ${estadoClass}">${estado}</span></td>
+                </tr>`;
+            }).join('');
+
+            // Inicializar DataTable (destruir previa si existe)
+            if ($.fn.DataTable.isDataTable('#tabla-reporte')) {
+                $('#tabla-reporte').DataTable().destroy();
+            }
+            $('#tabla-reporte').DataTable({
+                language: { url: '//cdn.datatables.net/plug-ins/1.10.25/i18n/Spanish.json' },
+                order: [[6, 'desc']],
+                pageLength: 10,
+                scrollX: true
+            });
+        }
+
+        function renderizarGraficas(data) {
+            const equipos = {};
+            const tecnicos = {};
+
+            data.forEach(f => {
+                if (f.equipo_nombre) equipos[f.equipo_nombre] = (equipos[f.equipo_nombre] || 0) + 1;
+                if (f.tecnico && f.tecnico !== 'Sin asignar') tecnicos[f.tecnico] = (tecnicos[f.tecnico] || 0) + 1;
+            });
+
+            // Gráfica de equipos (top 5)
+            const equiposArray = Object.entries(equipos).sort((a,b) => b[1] - a[1]);
+            const topEquipos = equiposArray.slice(0,5);
+            const topLabels = topEquipos.map(e => e[0]);
+            const topData = topEquipos.map(e => e[1]);
+
+            if (chartEquipos) chartEquipos.destroy();
+            const ctx1 = document.getElementById('chart-equipos').getContext('2d');
+            if (topLabels.length) {
+                document.getElementById('no-equipos-data').style.display = 'none';
+                chartEquipos = new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels: topLabels,
+                        datasets: [{
+                            label: 'Incidencias',
+                            data: topData,
+                            backgroundColor: '#1a2980',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            } else {
+                document.getElementById('no-equipos-data').style.display = 'block';
+            }
+
+            // Gráfica de técnicos (dona)
+            const tecnicosLabels = Object.keys(tecnicos);
+            const tecnicosData = Object.values(tecnicos);
+            if (chartTecnicos) chartTecnicos.destroy();
+            const ctx2 = document.getElementById('chart-tecnicos').getContext('2d');
+            if (tecnicosLabels.length) {
+                document.getElementById('no-tecnicos-data').style.display = 'none';
+                chartTecnicos = new Chart(ctx2, {
+                    type: 'doughnut',
+                    data: {
+                        labels: tecnicosLabels,
+                        datasets: [{
+                            data: tecnicosData,
+                            backgroundColor: ['#1a2980', '#AB096A', '#26d0ce', '#f39c12', '#10b981', '#8e44ad']
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+                });
+            } else {
+                document.getElementById('no-tecnicos-data').style.display = 'block';
+            }
+        }
+
+        // Logout
+        document.getElementById('btn-logout').addEventListener('click', () => {
+            localStorage.removeItem('sesion');
+            window.location.href = 'login.html';
+        });
+    </script>
+</body>
+</html>
